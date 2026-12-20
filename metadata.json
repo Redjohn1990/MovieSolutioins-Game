@@ -1,0 +1,6 @@
+{
+  "name": "PATRIOT Rental — Симулятор складу кінотехніки",
+  "description": "2D-симулятор складу кінотехніки PATRIOT Rental (Київ, Полярна 14А): управління складом, командою, PRO Service, режими 1AC, Кар'єра, СЕО та кооператив.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

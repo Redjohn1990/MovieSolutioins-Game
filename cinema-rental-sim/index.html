@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MOVIE SOLUTIONS RENTAL — Симулятор складу кінотехніки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261220f" />
+</head>
+<body>
+  <!-- Игровой Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD Слой -->
+  <div id="hud">
+    <!-- Верхний левый угол: Сворачиваемый блок заказов, возврата 1AC, тревоги и событий -->
+    <div id="hud-top-left">
+      <div class="hud-collapse-bar">
+        <button id="btn-collapse-left" class="px-btn collapse-toggle" title="Свернуть/развернуть панель заказов">▾ Заказы</button>
+      </div>
+      <div id="alert-choice-banner" class="px-panel hidden"></div>
+      <div id="return-offer-banner" class="px-panel hidden"></div>
+      <div id="hud-left-body" class="hud-collapsible-body">
+        <div id="event-banner" class="px-panel hidden"></div>
+        <div id="hud-orders-compact"></div>
+      </div>
+    </div>
+
+    <!-- Туториал (3 шага на первый запуск) -->
+    <div id="tutorial-banner" class="px-panel hidden">
+      <span id="tut-step-badge" class="tut-step-badge"><span id="tut-step-num">ШАГ 1/3</span></span>
+      <span id="tut-step-text">Загрузка...</span>
+      <button id="btn-skip-tut" class="px-btn" style="padding:3px 6px;font-size:11px">✕</button>
+    </div>
+
+    <!-- Верхний правый угол: Сворачиваемый блок MOVIE SOLUTIONS RENTAL, время, ₴, зум карты, скорость, АВТО -->
+    <div id="hud-top-right" class="px-panel">
+      <div class="hud-brand-bar">
+        <button id="btn-collapse-right" class="px-btn collapse-toggle mini" title="Свернуть/развернуть правую панель">▾</button>
+        <span class="brand-logo" id="hud-right-mini-summary">MOVIE SOLUTIONS RENTAL</span>
+        <span class="brand-addr">Cinema Hub</span>
+      </div>
+      <div id="hud-right-body" class="hud-collapsible-body">
+        <div class="hud-row">
+          <span id="hud-day-text" class="hud-day">День 1 (Пн)</span>
+          <span id="hud-clock-text" class="hud-clock">09:00</span>
+        </div>
+        <div class="hud-row">
+          <span id="hud-money-text" class="hud-money">32 000 ₴</span>
+          <span id="hud-rep-text" class="hud-rep">★★★☆☆ 3.2</span>
+        </div>
+        <div id="hud-personal-row" class="hud-row hud-mini-status hidden" style="align-items:center;gap:6px">
+          <span id="hud-personal-text" style="color:#fde047">👛 Личные: 0 ₴</span>
+          <button id="btn-hud-treasury" class="px-btn green" style="padding:2px 6px;font-size:10px" title="Скинуть личный заработок команды в общую казну на покупку рентала">🏦 В казну</button>
+        </div>
+        <div class="hud-row hud-mini-status">
+          <span id="hud-crew-text" title="Выездные механики MOVIE SOLUTIONS Film Crew">👷 Crew: 6/6</span>
+          <span id="hud-gen-text" title="Киногенератор MOVIE SOLUTIONS во дворе">⛽ Ген: 100%</span>
+        </div>
+        <div class="hud-toolbar">
+          <button id="btn-tablet" class="px-btn accent" title="Открыть Ноутбук / Планшет заказов [Tab]">💻 Заказы</button>
+          <button id="btn-pause" class="px-btn" title="Пауза">⏸</button>
+          <button id="btn-speed" class="px-btn" title="Скорость игры (0.5x — 5x)">1x</button>
+          <button id="btn-auto-hero" class="px-btn" title="Включить/выключить АВТО-режим выбранного героя [R]">🤖 Авто</button>
+          <button id="btn-hud-more" class="px-btn" title="Дополнительные функции: СЕО, Зум, Валюта, Звук, Кооп, Меню">☰</button>
+        </div>
+        <div id="hud-night-row" class="hud-toolbar hidden">
+          <button id="btn-skip-night" class="px-btn green" style="width:100%" title="Пропустить ночь и перейти к 08:00 (Лёша отдыхает в раздевалке, батареи дозаряжаются сами)">⏭ До утра (Лёша смотрит кино 🍺)</button>
+        </div>
+        <div id="hud-more-drawer" class="hud-more-drawer hidden">
+          <div class="hud-toolbar">
+            <button id="btn-layout-edit" class="px-btn accent" title="Переставлять, увеличивать стеллажи и докупать склады">🏗️ Склад</button>
+            <button id="btn-vitya-yell" class="px-btn" title="Витя: Орать на команду — сборка +40% [Q]">📢 Крик</button>
+            <button id="btn-open-ceo" class="px-btn" title="Офис СЕО — собственный склад (от 40 000 € / 1.8 млн ₴)">🏆 СЕО</button>
+            <button id="btn-currency-toggle" class="px-btn" title="Переключить отображение валюты (₴ / €)">₴ UAH</button>
+            <button id="btn-open-mp" class="px-btn" title="Мультиплеер (Бета): Wi-Fi / Bluetooth / Интернет">🧪 Кооп</button>
+          </div>
+          <div class="hud-toolbar">
+            <button id="btn-open-minimap" class="px-btn" title="Интерактивная мини-карта всех складов [M]">🗺️</button>
+            <button id="btn-night-mode" class="px-btn" title="Переключить режим ночных смен Лёши (С ночными / Без ночных)">🌙 Ночи</button>
+            <button id="btn-skip-summary" class="px-btn" title="Переключить окно итогов дня (Показывать / Без итогов — непрерывная игра)">📊 Итоги</button>
+            <button id="btn-zoom-out" class="px-btn" title="Отдалить карту">🔍−</button>
+            <button id="btn-zoom-reset" class="px-btn" title="Сбросить масштаб карты">100%</button>
+            <button id="btn-zoom-in" class="px-btn" title="Приблизить карту">🔍+</button>
+            <button id="btn-radio" class="px-btn" title="MOVIE SOLUTIONS Чат складу">📻</button>
+            <button id="btn-sound" class="px-btn" title="Звук (вкл/выкл)">🔊</button>
+            <button id="btn-audio-settings" class="px-btn" title="Подробные настройки звука и громкости каналов">🎛️</button>
+            <button id="btn-touch-toggle" class="px-btn" title="Мобильное управление">📱</button>
+            <button id="btn-open-main-menu" class="px-btn" title="Главное меню и слоты сохранений">🏠</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Нижняя панель: Сворачиваемая кнопка-стрелочка + Контакт с коллегой + Контекст + Хотбар + Герои -->
+    <div id="hud-bottom">
+      <div id="social-action-bar" class="px-panel hidden"></div>
+      <div class="hud-collapse-bar center">
+        <button id="btn-collapse-bottom" class="px-btn collapse-toggle" title="Свернуть/развернуть нижнюю панель">▾ Панель / Герои</button>
+      </div>
+      <div id="hud-bottom-body" class="hud-collapsible-body bottom-stack">
+        <div id="context-prompt" class="px-panel">Тапайте по объектам или используйте WASD</div>
+        <div id="hotbar" class="px-panel">
+          <div class="hotbar-slot">
+            <div id="hotbar-icon" class="hotbar-icon">✋</div>
+            <div class="hotbar-info">
+              <div id="hotbar-title" class="hotbar-title">Руки свободны</div>
+              <div id="hotbar-sub" class="hotbar-sub">WASD — идти • E — действие • R — Авто • 1–0 — герои</div>
+            </div>
+          </div>
+        </div>
+        <div id="crew-switcher" class="px-panel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Панель доп. режима «🎬 1AC в Павильоне» (съёмка клипа 8ч = 30 000 ₴ при автономном складе) -->
+  <div id="panel-1ac" class="px-panel hidden"></div>
+
+  <!-- Панель интерактивного режима планировки склада (перестановка/увеличение стеллажей + покупка складов) -->
+  <div id="layout-edit-bar" class="px-panel hidden"></div>
+
+  <!-- Однострочная панель уведомлений и скрытый значок Чата складу сверху по центру -->
+  <div id="toast-container" class="is-idle">
+    <button type="button" id="toast-bar" class="toast-bar px-panel" title="Нажмите, чтобы открыть историю уведомлений" aria-label="История уведомлений">
+      <span id="toast-icon" class="toast-icon">🔔</span>
+      <span id="toast-text" class="toast-text">Уведомления</span>
+      <span id="toast-count" class="toast-count">0</span>
+    </button>
+    <button type="button" id="radio-pill-btn" class="radio-pill-btn px-panel" title="MOVIE SOLUTIONS Чат складу (нажмите, чтобы почитать)" aria-label="MOVIE SOLUTIONS Чат складу">
+      <span class="toast-icon">📻</span>
+      <span id="radio-pill-count" class="toast-count">0</span>
+    </button>
+  </div>
+
+  <!-- Мобильное сенсорное управление -->
+  <div id="mobile-controls">
+    <div id="dpad">
+      <div></div>
+      <div class="dpad-btn" data-dir="up">▲</div>
+      <div></div>
+      <div class="dpad-btn" data-dir="left">◀</div>
+      <div></div>
+      <div class="dpad-btn" data-dir="right">▶</div>
+      <div></div>
+      <div class="dpad-btn" data-dir="down">▼</div>
+      <div></div>
+    </div>
+    <div id="mobile-actions">
+      <div class="mobile-action-row">
+        <button id="mob-action-tab" class="mob-btn" title="Планшет">📋</button>
+        <button id="mob-action-f" class="mob-btn" title="Взять кейс с тележки">F</button>
+      </div>
+      <button id="mob-action-e" class="mob-btn primary">E</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно Планшета (Tab) — MOVIE SOLUTIONS OS Management Hub -->
+  <div id="tablet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="MOVIE SOLUTIONS OS — Центр управления">
+    <div id="tablet-window" class="pos-shell">
+      <header class="pos-topbar">
+        <div class="pos-brand">
+          <span class="pos-brand-title">MOVIE SOLUTIONS OS</span>
+          <span class="pos-brand-sub">Cinema Rental Hub</span>
+        </div>
+        <div id="tablet-kpis" class="pos-kpi-strip" aria-live="polite"></div>
+        <button type="button" id="btn-close-tablet" class="pos-close-btn">Закрыть <kbd>Tab</kbd></button>
+      </header>
+      <div class="pos-layout">
+        <nav class="pos-sidebar" aria-label="Разделы управления">
+          <button type="button" class="tab-btn pos-nav-btn active" data-tab="orders">
+            <span class="pos-nav-label">Заказы</span>
+            <span class="pos-nav-count" data-tab-count="orders">0</span>
+          </button>
+          <button type="button" class="tab-btn pos-nav-btn" data-tab="shop">
+            <span class="pos-nav-label">Магазин</span>
+            <span class="pos-nav-count" data-tab-count="shop"></span>
+          </button>
+          <button type="button" class="tab-btn pos-nav-btn" data-tab="warehouse">
+            <span class="pos-nav-label">Склад</span>
+            <span class="pos-nav-count" data-tab-count="warehouse">0</span>
+          </button>
+          <button type="button" class="tab-btn pos-nav-btn" data-tab="staff">
+            <span class="pos-nav-label">Персонал</span>
+            <span class="pos-nav-count" data-tab-count="staff">0</span>
+          </button>
+          <button type="button" class="tab-btn pos-nav-btn" data-tab="fleet">
+            <span class="pos-nav-label">Автопарк</span>
+            <span class="pos-nav-count" data-tab-count="fleet">0</span>
+          </button>
+          <div class="pos-nav-divider"></div>
+          <button type="button" class="tab-btn pos-nav-btn" data-tab="summary">
+            <span class="pos-nav-label">Финансы</span>
+            <span class="pos-nav-count" data-tab-count="summary"></span>
+          </button>
+          <button type="button" class="tab-btn pos-nav-btn" data-tab="guide">
+            <span class="pos-nav-label">Справка</span>
+            <span class="pos-nav-count" data-tab-count="guide"></span>
+          </button>
+        </nav>
+        <main id="tablet-body" class="pos-main"></main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно Итогов дня (18:00) -->
+  <div id="day-summary-modal" class="modal-backdrop hidden">
+    <div id="day-summary-window" class="px-panel"></div>
+  </div>
+
+  <!-- Модальное окно интерактивной мини-карты [M] -->
+  <div id="minimap-modal" class="modal-backdrop hidden">
+    <div id="minimap-window" class="px-panel">
+      <div class="day-summary-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div class="day-summary-title">🗺️ Карта комплекса MOVIE SOLUTIONS RENTAL (тапните — пойти туда!)</div>
+        <button type="button" class="px-btn danger" id="btn-close-minimap" style="padding:3px 8px">✕</button>
+      </div>
+      <canvas id="minimap-canvas" width="420" height="240"></canvas>
+      <div class="minimap-legend">
+        <span><i style="background:#facc15"></i> Вы</span>
+        <span><i style="background:#38bdf8"></i> Команда</span>
+        <span><i style="background:#4ade80"></i> Склады/Стеллажи</span>
+        <span><i style="background:#f97316"></i> PRO Service / Заказы</span>
+        <span><i style="background:#ef4444"></i> Тревога / Дефект / Блэкаут</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно контакта с конкретным 1AC / клиентом (просмотр его точного списка техники) -->
+  <div id="client-checklist-modal" class="modal-backdrop hidden">
+    <div id="client-checklist-window" class="px-panel"></div>
+  </div>
+
+  <!-- Современное Главное меню и Меню паузы (Title / Pause / New Game / Load / Save / Settings) -->
+  <div id="main-menu-overlay" class="menu-mode-title" role="dialog" aria-modal="true" aria-label="Главное меню MOVIE SOLUTIONS RENTAL">
+    <canvas id="menu-bg-canvas"></canvas>
+    <div class="menu-scrim"></div>
+
+    <div class="menu-shell">
+      <aside class="menu-rail">
+        <div class="menu-brand">
+          <div id="menu-brand-kicker" class="menu-kicker">Київ · Cinema Rental Sim</div>
+          <h1 id="menu-brand-title" class="menu-title">MOVIE SOLUTIONS RENTAL</h1>
+          <div id="menu-brand-sub" class="menu-subtitle">Симулятор склада кинотехники</div>
+        </div>
+
+        <nav id="menu-nav-list" class="menu-nav" aria-label="Навигация меню"></nav>
+
+        <div class="menu-rail-footer">
+          <div id="menu-lang-bar" class="menu-lang-bar" role="group" aria-label="Language"></div>
+          <span class="menu-kbd-hint">↑↓ Выбор · Enter Открыть · Esc Назад</span>
+        </div>
+      </aside>
+
+      <section id="menu-stage" class="menu-stage" aria-live="polite"></section>
+    </div>
+  </div>
+
+  <!-- Модальное окно Мультиплеера (Wi-Fi LAN / Bluetooth / Интернет WebRTC) -->
+  <div id="mp-modal" class="modal-backdrop mp-top-modal hidden">
+    <div id="mp-window" class="px-panel">
+      <div class="tablet-header">
+        <div class="tablet-title">🌐 Кооператив MOVIE SOLUTIONS — Wi-Fi / Bluetooth / Интернет</div>
+        <button id="btn-close-mp" class="px-btn danger">✕ Закрыть</button>
+      </div>
+      <div class="tablet-tabs">
+        <button class="tab-btn active" data-mp-tab="wifi">📶 Wi-Fi (LAN)</button>
+        <button class="tab-btn" data-mp-tab="bt">🔵 Bluetooth</button>
+        <button class="tab-btn" data-mp-tab="internet">🌐 Интернет (P2P)</button>
+      </div>
+      <div id="mp-body" class="tablet-body"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно Карьеры СЕО (Собственный склад от 40 000 €) -->
+  <div id="ceo-modal" class="modal-backdrop mp-top-modal hidden">
+    <div id="ceo-window" class="px-panel">
+      <div class="tablet-header">
+        <div class="tablet-title">🏆 ОФИС СЕО — Собственный киносклад (от 40 000 €)</div>
+        <button id="btn-close-ceo" class="px-btn danger">✕ Закрыть</button>
+      </div>
+      <div id="ceo-body" class="tablet-body"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно выбора конкретной камеры / техники со стеллажа -->
+  <div id="rack-picker-modal" class="modal-backdrop mp-top-modal hidden">
+    <div id="rack-picker-window" class="px-panel"></div>
+  </div>
+
+  <!-- Внутриигровое окно подтверждения / ввода (вместо системных confirm/prompt) -->
+  <div id="game-dialog-modal" class="modal-backdrop hidden">
+    <div id="game-dialog-window" class="px-panel"></div>
+  </div>
+
+  <!-- Модальное окно Истории уведомлений -->
+  <div id="notif-modal" class="modal-backdrop mp-top-modal hidden">
+    <div id="notif-window" class="px-panel"></div>
+  </div>
+
+  <!-- Модальное окно MOVIE SOLUTIONS Чат складу (открывается по клику на значок 📻 сверху) -->
+  <div id="radio-modal" class="modal-backdrop mp-top-modal hidden">
+    <div id="radio-window" class="px-panel"></div>
+  </div>
+
+  <!-- Подключение модулей игры -->
+  <script src="js/constants.js?v=20261220h"></script>
+  <script src="js/i18n.js?v=20261220h"></script>
+  <script src="js/audio.js?v=20261220h"></script>
+  <script src="js/sprites.js?v=20261220h"></script>
+  <script src="js/map.js?v=20261220h"></script>
+  <script src="js/state.js?v=20261220h"></script>
+  <script src="js/orders.js?v=20261220h"></script>
+  <script src="js/fx.js?v=20261220h"></script>
+  <script src="js/npc.js?v=20261220h"></script>
+  <script src="js/player.js?v=20261220h"></script>
+  <script src="js/renderer.js?v=20261220h"></script>
+  <script src="js/net.js?v=20261220h"></script>
+  <script src="js/ceo.js?v=20261220h"></script>
+  <script src="js/mode1ac.js?v=20261220h"></script>
+  <script src="js/menu.js?v=20261220h"></script>
+  <script src="js/ui.js?v=20261220h"></script>
+  <script src="js/engine.js?v=20261220h"></script>
+</body>
+</html>
